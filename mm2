@@ -1,57 +1,44 @@
 local player = game.Players.LocalPlayer
+local enabled = true
 
-local enabled = false
-
--- RESET
 local function resetCharacter()
     local char = player.Character
-    if char and char:FindFirstChild("Humanoid") then
-        char.Humanoid.Health = 0
+    local hum = char and char:FindFirstChild("Humanoid")
+    if hum then
+        hum.Health = 0
     end
 end
 
--- CHECK TOOL
 local function isGun(tool)
     if not tool:IsA("Tool") then return false end
 
     local name = string.lower(tool.Name)
-    return string.find(name, "gun")
-        or string.find(name, "revolver")
-        or string.find(name, "sheriff")
+    return name:find("gun")
+        or name:find("revolver")
+        or name:find("sheriff")
 end
 
--- SCAN CONTAINER
-local function scan(container)
-    for _, v in pairs(container:GetChildren()) do
-        if enabled and isGun(v) then
-            resetCharacter()
+local function checkAll()
+    local char = player.Character
+    local backpack = player:FindFirstChild("Backpack")
+
+    if char then
+        for _, v in pairs(char:GetChildren()) do
+            if isGun(v) then resetCharacter() return end
+        end
+    end
+
+    if backpack then
+        for _, v in pairs(backpack:GetChildren()) do
+            if isGun(v) then resetCharacter() return end
         end
     end
 end
 
--- WATCH CONTAINER
-local function watch(container)
-    container.ChildAdded:Connect(function(child)
-        if enabled and isGun(child) then
-            resetCharacter()
-        end
-    end)
-end
-
--- SETUP
-local function setupCharacter(char)
-    local backpack = player:WaitForChild("Backpack")
-
-    scan(backpack)
-    scan(char)
-
-    watch(backpack)
-    watch(char)
-end
-
-player.CharacterAdded:Connect(setupCharacter)
-
--- FIRST LOAD
-if player.Character then
-    setupCharacter(player.Character)
+-- boucle de sécurité (important)
+while true do
+    if enabled then
+        checkAll()
+    end
+    task.wait(0.2)
 end
