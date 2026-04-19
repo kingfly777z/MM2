@@ -1,0 +1,38 @@
+local player = game.Players.LocalPlayer
+
+local alreadyTriggered = false
+
+-- Reset perso
+local function resetCharacter()
+    if player.Character then
+        player.Character:BreakJoints()
+    end
+end
+
+-- Détection du gun avec délai
+local function checkForGun(container)
+    container.ChildAdded:Connect(function(child)
+        if child:IsA("Tool") and not alreadyTriggered then
+            local name = string.lower(child.Name)
+
+            if string.find(name, "gun") or string.find(name, "revolver") then
+                alreadyTriggered = true
+
+                task.delay(5, function()
+                    resetCharacter()
+                    alreadyTriggered = false -- reset pour les prochaines fois
+                end)
+            end
+        end
+    end)
+end
+
+-- Backpack
+if player:FindFirstChild("Backpack") then
+    checkForGun(player.Backpack)
+end
+
+-- Character
+player.CharacterAdded:Connect(function(char)
+    checkForGun(char)
+end)
