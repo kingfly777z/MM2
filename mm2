@@ -1,73 +1,57 @@
 local player = game.Players.LocalPlayer
-local UIS = game:GetService("UserInputService")
 
 local enabled = false
 
 -- RESET
 local function resetCharacter()
-    if player.Character and player.Character:FindFirstChild("Humanoid") then
-        player.Character.Humanoid.Health = 0
+    local char = player.Character
+    if char and char:FindFirstChild("Humanoid") then
+        char.Humanoid.Health = 0
     end
 end
 
--- DETECTION GUN
+-- CHECK TOOL
 local function isGun(tool)
     if not tool:IsA("Tool") then return false end
+
     local name = string.lower(tool.Name)
-    return string.find(name, "gun") or string.find(name, "revolver") or string.find(name, "sheriff")
+    return string.find(name, "gun")
+        or string.find(name, "revolver")
+        or string.find(name, "sheriff")
 end
 
+-- SCAN CONTAINER
+local function scan(container)
+    for _, v in pairs(container:GetChildren()) do
+        if enabled and isGun(v) then
+            resetCharacter()
+        end
+    end
+end
+
+-- WATCH CONTAINER
 local function watch(container)
     container.ChildAdded:Connect(function(child)
         if enabled and isGun(child) then
             resetCharacter()
         end
     end)
-
-    for _, child in pairs(container:GetChildren()) do
-        if enabled and isGun(child) then
-            resetCharacter()
-        end
-    end
 end
 
--- WATCH
-local backpack = player:WaitForChild("Backpack")
-watch(backpack)
+-- SETUP
+local function setupCharacter(char)
+    local backpack = player:WaitForChild("Backpack")
 
-player.CharacterAdded:Connect(function(char)
+    scan(backpack)
+    scan(char)
+
+    watch(backpack)
     watch(char)
-end)
+end
 
--- GUI
-local screenGui = Instance.new("ScreenGui")
-screenGui.Parent = game.CoreGui
+player.CharacterAdded:Connect(setupCharacter)
 
-local frame = Instance.new("Frame")
-frame.Size = UDim2.new(0, 120, 0, 50)
-frame.Position = UDim2.new(0.5, -60, 0.5, -25)
-frame.BackgroundColor3 = Color3.fromRGB(255, 0, 0) -- rouge OFF
-frame.Active = true
-frame.Draggable = true
-frame.Parent = screenGui
-
-local text = Instance.new("TextLabel")
-text.Size = UDim2.new(1, 0, 1, 0)
-text.BackgroundTransparency = 1
-text.Text = "DREAM 🐒"
-text.TextColor3 = Color3.fromRGB(255,255,255)
-text.TextScaled = true
-text.Parent = frame
-
--- CLICK TO TOGGLE
-frame.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 then
-        enabled = not enabled
-
-        if enabled then
-            frame.BackgroundColor3 = Color3.fromRGB(0, 255, 0) -- vert ON
-        else
-            frame.BackgroundColor3 = Color3.fromRGB(255, 0, 0) -- rouge OFF
-        end
-    end
-end)
+-- FIRST LOAD
+if player.Character then
+    setupCharacter(player.Character)
+end
